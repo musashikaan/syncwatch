@@ -1,0 +1,11 @@
+{
+  "name": {
+    "message": "SyncWatch – Birlikte İzle"
+  },
+  "desc": {
+    "message": "Netflix, YouTube ve daha fazlasını arkadaşlarınla senkron izle: ortak oynat/durdur/sar, tepkiler, çıkartmalar ve sohbet."
+  },
+  "action": {
+    "message": "SyncWatch'ı bu sayfada aç"
+  }
+}

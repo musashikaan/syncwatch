@@ -1,0 +1,83 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_name__",
+  "short_name": "SyncWatch",
+  "version": "1.0.0",
+  "description": "__MSG_desc__",
+  "default_locale": "en",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "__MSG_action__",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.netflix.com/*"
+      ],
+      "js": [
+        "page.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.netflix.com/*",
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*",
+        "https://www.primevideo.com/*",
+        "https://www.disneyplus.com/*",
+        "https://play.max.com/*",
+        "https://play.hbomax.com/*",
+        "https://tv.apple.com/*",
+        "https://www.twitch.tv/*",
+        "https://vimeo.com/*",
+        "https://www.dailymotion.com/*",
+        "https://mubi.com/*",
+        "https://*.exxen.com/*",
+        "https://*.gain.tv/*",
+        "https://*.tabii.com/*",
+        "https://*.puhutv.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "syncwatch@musashikaan.github.io",
+      "strict_min_version": "128.0",
+      "data_collection_permissions": {
+        "required": [
+          "personalCommunications"
+        ]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "128.0"
+    }
+  }
+}
