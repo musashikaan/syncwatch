@@ -9,6 +9,10 @@
   const HOST = location.hostname;
   const IS_NETFLIX = /(^|\.)netflix\.com$/.test(HOST);
   const IS_YT = /(^|\.)youtube\.com$/.test(HOST);
+  // Dokunmatik cihaz / telefon boyu ekran (iPhone, Android). iPad masaustu duzenini kullanir.
+  const TOUCH = matchMedia('(pointer:coarse)').matches;
+  const PHONE = TOUCH && Math.min(screen.width, screen.height) < 600;
+
   // ---------- Dil (TR / EN) ----------
   const TR = (navigator.language || '').toLowerCase().startsWith('tr');
   const T = TR ? {
@@ -16,7 +20,8 @@
     newRoom: 'Yeni oda kodu üret', connect: 'Bağlan', disconnect: 'Ayrıl', notConnected: 'Bağlı değil',
     countdown: 'Hazır mısınız? 3 · 2 · 1 geri sayım', chat: 'Sohbet', openChat: 'Sohbeti aç', closeChat: 'Sohbeti kapat',
     emojis: 'Tüm emojiler', stickers: 'Çıkartmalar', recent: 'Son kullanılanlar', all: 'Tümü',
-    stickerHint: 'Gönder: tıkla · Sil: Shift+tıkla', noStickers: '+ ile bilgisayarından resim ekle',
+    stickerHint: TOUCH ? 'Gönder: dokun · Sil: basılı tut' : 'Gönder: tıkla · Sil: Shift+tıkla', noStickers: '+ ile cihazından resim ekle',
+    tapPlay: 'Devam etmek için dokun',
     addSticker: 'Çıkartma ekle', msg: 'Mesaj yaz...', send: 'Gönder', you: 'Sen', last: 'En son', full: 'Çıkartma alanı doldu, birkaçını sil',
     needBoth: 'Sunucu ve oda kodu gerekli', connecting: 'Bağlanıyor... (ilk seferde 1 dk sürebilir)', connected: 'Bağlı ✓',
     lost: 'Bağlantı koptu, tekrar deneniyor...', waiting: 'Diğerleri bekleniyor...', online: 'çevrimiçi', people: 'kişi',
@@ -31,7 +36,8 @@
     newRoom: 'Generate a new room code', connect: 'Connect', disconnect: 'Leave', notConnected: 'Not connected',
     countdown: 'Ready? 3 · 2 · 1 countdown', chat: 'Chat', openChat: 'Open chat', closeChat: 'Close chat',
     emojis: 'All emojis', stickers: 'Stickers', recent: 'Recently used', all: 'All',
-    stickerHint: 'Send: click · Delete: Shift+click', noStickers: 'Add images from your computer with +',
+    stickerHint: TOUCH ? 'Send: tap · Delete: long press' : 'Send: click · Delete: Shift+click', noStickers: 'Add images from your device with +',
+    tapPlay: 'Tap to continue',
     addSticker: 'Add sticker', msg: 'Type a message...', send: 'Send', you: 'You', last: 'Last watched', full: 'Sticker storage is full, delete a few',
     needBoth: 'Server and room code are required', connecting: 'Connecting... (first time may take ~1 min)', connected: 'Connected ✓',
     lost: 'Connection lost, retrying...', waiting: 'Waiting for others...', online: 'online', people: 'people',
@@ -143,6 +149,26 @@
       #sw-box .sw-emoji small{display:block;font-size:12px;font-weight:600;background:rgba(0,0,0,.6);border-radius:8px;padding:1px 6px}
       #sw-box .sw-flypic{position:fixed;width:110px;height:110px;object-fit:contain;pointer-events:none;transform:scale(.3);opacity:0;transition:transform .4s cubic-bezier(.2,1.6,.4,1),opacity .4s}
       #sw-box .sw-flypic.on{transform:scale(1);opacity:1}
+      #sw-tap{position:fixed;width:max-content;max-width:90vw;left:50%;top:50%;transform:translate(-50%,-50%);display:none;border:0;border-radius:16px;padding:16px 24px;background:#5b5bf0;color:#fff;font:inherit;font-size:18px;font-weight:700;box-shadow:0 12px 40px rgba(0,0,0,.6);cursor:pointer}
+      /* Dokunmatik: 16px altindaki kutulara dokununca Safari sayfayi yakinlastiriyor */
+      #sw-box.touch{-webkit-text-size-adjust:100%;touch-action:manipulation}
+      #sw-box.touch input{font-size:16px}
+      #sw-box.touch .sw-ib{min-width:40px;height:40px;line-height:40px}
+      #sw-box.touch .sw-roomrow button,#sw-box.touch .sw-inrow button{width:44px;height:44px}
+      #sw-box.touch .sw-btn{min-height:44px}
+      #sw-box.touch .sw-head{-webkit-user-select:none}
+      #sw-box.touch .sw-sgrid img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+      #sw-box.touch .sw-pop{bottom:112px;max-height:calc(100% - 165px)}
+      /* Telefon: baglanti ustte serit, sohbet dikeyde alttan / yatayda sagdan panel */
+      #sw-box.phone .sw-head{cursor:default}
+      #sw-box.phone #sw-conn{left:calc(8px + env(safe-area-inset-left))!important;top:calc(8px + env(safe-area-inset-top))!important;width:min(340px,calc(100vw - 16px))}
+      #sw-box.phone #sw-chat{resize:none;left:0!important;right:0;top:auto!important;bottom:var(--sw-kb,0px);width:100%!important;height:min(48vh,var(--sw-vh,48vh))!important;max-width:none;max-height:none;min-width:0;min-height:0;border-radius:16px 16px 0 0;padding-bottom:var(--sw-safe,env(safe-area-inset-bottom))}
+      #sw-box.phone #sw-fab{left:auto!important;top:auto!important;right:calc(12px + env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom))}
+      #sw-box.phone .sw-peek,#sw-box.phone .sw-flypic{left:auto!important;top:auto!important;right:calc(12px + env(safe-area-inset-right));bottom:calc(136px + env(safe-area-inset-bottom))}
+      #sw-box.phone #sw-toast{max-width:92vw;white-space:normal;text-align:center}
+      @media (orientation:landscape){
+        #sw-box.phone #sw-chat{left:auto!important;top:0!important;bottom:auto;width:min(42vw,340px)!important;height:var(--sw-full,100%)!important;border-radius:16px 0 0 16px;padding-right:env(safe-area-inset-right)}
+      }
       @keyframes swFloat{0%{transform:translateY(60px) scale(.4);opacity:0}25%{transform:translateY(-30px) scale(1.15);opacity:1}100%{transform:translateY(-240px) scale(1);opacity:0}}
       @media (prefers-reduced-motion:reduce){#sw-box *{animation:none!important;transition:none!important}}
     </style>
@@ -186,8 +212,11 @@
 
     <div id="sw-fab" title="${T.openChat}">💬<span class="sw-badge" id="sw-badge"></span></div>
     <div id="sw-toast"></div>
+    <button id="sw-tap">▶ ${T.tapPlay}</button>
     <div id="sw-ep"><span id="sw-eptext"></span><button id="sw-epgo"></button><button id="sw-epx" title="✕">✕</button></div>
   `;
+  box.classList.toggle('touch', TOUCH);
+  box.classList.toggle('phone', PHONE);
   document.body.appendChild(box);
 
   const $ = (id) => box.querySelector('#' + id);
@@ -202,6 +231,7 @@
 
   // ---------- Pencere konumu: tasima, ekrana sigdirma, hatirlama ----------
   function place(win, x, y) {
+    if (PHONE) return;               // telefonda yerleri CSS belirler
     const w = Math.min(win.offsetWidth, innerWidth), h = win.offsetHeight;
     x = Math.max(0, Math.min(innerWidth - w, x));
     y = Math.max(0, Math.min(innerHeight - Math.min(h, 44), y));
@@ -209,6 +239,7 @@
     win.style.top = Math.round(y) + 'px';
   }
   function saveGeo(win, key) {
+    if (PHONE) return;
     const r = win.getBoundingClientRect();
     const g = { x: r.left, y: r.top };
     if (win === chat) { g.w = win.offsetWidth; g.h = win.offsetHeight; }
@@ -216,7 +247,7 @@
   }
   function draggable(win, handle, key) {
     handle.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || e.target.closest('button,input')) return;
+      if (PHONE || e.button !== 0 || e.target.closest('button,input')) return;
       e.preventDefault();
       const r = win.getBoundingClientRect();
       const dx = e.clientX - r.left, dy = e.clientY - r.top;
@@ -256,6 +287,23 @@
     placeFab();
   });
 
+  // Telefonda klavye acilinca sohbet klavyenin ustunde kalsin
+  if (PHONE && window.visualViewport) {
+    const vv = window.visualViewport;
+    const fit = () => {
+      const kb = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop));
+      const open = kb > 80;
+      box.style.setProperty('--sw-kb', (open ? kb : 0) + 'px');
+      box.style.setProperty('--sw-vh', Math.round(vv.height * (open ? 0.7 : 0.48)) + 'px');
+      box.style.setProperty('--sw-full', Math.round(vv.height) + 'px');
+      if (open) box.style.setProperty('--sw-safe', '0px'); else box.style.removeProperty('--sw-safe');
+      scrollLog(true);
+    };
+    vv.addEventListener('resize', fit);
+    vv.addEventListener('scroll', fit);
+    fit();
+  }
+
   // ---------- Baglanti paneli: kucult / genislet ----------
   function setConnMin(min) {
     conn.classList.toggle('min', min);
@@ -293,7 +341,7 @@
   $('sw-chatclose').onclick = () => setChatOpen(false);
   $('sw-chattoggle').onclick = () => setChatOpen(!chatOpen());
   fab.onclick = () => setChatOpen(true);
-  setChatOpen(get('chatOpen', '1') === '1');
+  setChatOpen(get('chatOpen', PHONE ? '0' : '1') === '1');
 
   // Arac cubugu butonuna tekrar basilinca: ikisini de ac
   window.__syncwatch.show = () => { setConnMin(false); setChatOpen(true); };
@@ -525,6 +573,15 @@
       if (e.shiftKey && onShiftDelete) { onShiftDelete(); return; }
       sendSticker(data);
     };
+    // Dokunmatikte silme: basili tut
+    if (TOUCH && onShiftDelete) {
+      let t = null, held = false;
+      const tap = img.onclick;
+      img.addEventListener('pointerdown', () => { held = false; t = setTimeout(() => { held = true; onShiftDelete(); }, 600); });
+      for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) img.addEventListener(ev, () => clearTimeout(t));
+      img.addEventListener('contextmenu', (e) => e.preventDefault());
+      img.onclick = (e) => { if (!held) tap(e); };
+    }
     return img;
   }
   function section(title) {
@@ -702,6 +759,14 @@
   })();
   // Internet geri gelince beklemeden baglan
   window.addEventListener('online', () => { if (wantConnected && (!ws || ws.readyState > 1)) { retryDelay = 2000; connect(); } });
+  // Telefon kilitlenince / baska uygulamaya gecince iOS baglantiyi haber vermeden donduruyor: donunce yenile
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    const dead = !ws || ws.readyState > 1;
+    if (wantConnected && (dead || (TOUCH && hiddenAt && Date.now() - hiddenAt > 5000))) { retryDelay = 2000; connect(); }
+    hiddenAt = 0;
+  });
   // Duraklatilmisken de sunucu uyumasin (ucretsiz sunucular 15 dk mesaj gelmezse uyur)
   setInterval(() => send({ type: 'ping' }), 4 * 60 * 1000);
   $('sw-connect').onclick = () => (wantConnected ? disconnect() : connect());
@@ -715,10 +780,18 @@
     if (!video) return;
     try {
       if (action === 'seek') video.currentTime = time;
-      else if (action === 'play') { const p = video.play(); if (p && p.catch) p.catch(() => {}); }
-      else if (action === 'pause') video.pause();
+      else if (action === 'play') {
+        const p = video.play();
+        if (p && p.then) p.then(hideTap, (e) => { if (e && e.name === 'NotAllowedError') showTap(); });
+      }
+      else if (action === 'pause') { hideTap(); video.pause(); }
     } catch (e) { console.warn('[SyncWatch]', e); }
   }
+  // iPhone/iPad: kullanici videoya hic dokunmadiysa tarayici uzaktan gelen "oynat"i engeller.
+  // Tek dokunus isteriz; dokununca odanin su anki saniyesini tekrar aliriz.
+  function showTap() { $('sw-tap').style.display = 'block'; }
+  function hideTap() { $('sw-tap').style.display = 'none'; }
+  $('sw-tap').onclick = () => { hideTap(); cmd('play'); send({ type: 'episode' }); };
   const suppressed = () => Date.now() < suppressUntil;
   const now = () => (video ? video.currentTime : 0);
 
