@@ -1,0 +1,68 @@
+name: iPhone Safari testi
+
+# Eklentiyi Safari icin paketler, iPhone simulatorundeki gercek Safari'de calistirip esitlemeyi dener.
+# Sonuclar ve ekran goruntuleri: Artifacts -> iphone-test
+
+on:
+  push:
+    branches: [ios]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hazirlik
+        run: |
+          mkdir -p /tmp/swtest
+          xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices available | grep iPhone
+          brew install xcodegen
+          (cd server && npm install --no-audit --no-fund)
+          python3 ios-test/prepare.py
+      - name: Safari uygulamasina cevir
+        run: |
+          TOOL=safari-web-extension-packager; xcrun -f $TOOL || TOOL=safari-web-extension-converter
+          xcrun $TOOL build/ext --project-location build/safari --app-name SyncWatch \
+            --bundle-identifier com.musashikaan.syncwatch --swift --ios-only --copy-resources --no-open --no-prompt --force 2>&1 | tee /tmp/swtest/paketleyici.txt
+          PROJ=$(find build/safari -name '*.xcodeproj' | head -1); echo "$PROJ"
+          xcodebuild -project "$PROJ" -list
+          SCHEME=$(xcodebuild -project "$PROJ" -list -json | python3 -c "import json,sys;print(json.load(sys.stdin)['project']['schemes'][0])")
+          xcodebuild -project "$PROJ" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGN_IDENTITY=- build | tail -5
+          find build/dd/Build/Products -name '*.app' -maxdepth 3
+      - name: Simulatoru ac ve kur
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[(k,x) for k in d if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')]
+          c.sort(key=lambda t:[int(n) for n in t[0].split('iOS-')[1].split('-')])
+          print(c[-1][1]['udid']); print(c[-1],file=sys.stderr)")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          APP=$(find build/dd/Build/Products -name '*.app' -maxdepth 3 | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" com.musashikaan.syncwatch || true
+      - name: Test
+        run: |
+          node ios-test/friend.js > /tmp/swtest/arkadas.txt 2>&1 &
+          FRIEND=$!
+          (cd ios-test && xcodegen)
+          xcodebuild test -project ios-test/SafariTest.xcodeproj -scheme UITests -destination "id=$UDID" \
+            -derivedDataPath build/ddt > /tmp/swtest/xcode.txt 2>&1 || true
+          tail -25 /tmp/swtest/xcode.txt
+          kill $FRIEND 2>/dev/null || true
+          echo ------; cat /tmp/swtest/arkadas.txt
+          python3 -c "
+          import json;d=json.load(open('/tmp/swtest/results.json'))
+          import sys;sys.exit(0 if d['done'] and all(r['ok'] for r in d['results']) else 1)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-test
+          path: /tmp/swtest

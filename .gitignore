@@ -4,3 +4,6 @@ KEYSTORE_BASE64.txt
 build/
 .gradle/
 local.properties
+node_modules/
+package-lock.json
+ios-test/*.xcodeproj/
