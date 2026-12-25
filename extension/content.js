@@ -832,6 +832,7 @@
     if (adActive && PLAYBACK.has(m.type) && m.type !== 'buffer' && m.type !== 'buffer-end') return;
     switch (m.type) {
       case 'joined':
+        lastEpKey = '';               // baglanmadan once hazir olan videoyu da odaya bildir
         if (PHONE) setConnMin(true);   // telefonda panel videonun ustunu kapatmasin
         status(T.connected, '#2ecc71');
         updatePeople();
@@ -933,6 +934,7 @@
       send({ type: 'buffer', time: now() });
     },
     playing: () => {
+      hideTap();                      // kullanici videoyu kendi baslattiysa buton kalmasin
       if (iAmBuffering) {
         iAmBuffering = false;
         send({ type: 'buffer-end', time: now() });

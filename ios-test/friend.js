@@ -87,7 +87,7 @@ const s = () => (state ? `${state.t}sn ${state.paused ? 'duruyor' : 'oynuyor'}` 
   say({ type: 'play', time: 10 });
   const blocked = await until(() => state.tap === 'block' || !state.paused, 8000);
   check('Ilk uzaktan oynat: basladi ya da dokunma butonu cikti', blocked, state.tap === 'block' ? 'dokunma butonu cikti' : s());
-  check('Video oynuyor (gerekirse dokunustan sonra)', await until(() => !state.paused && state.t > 0, 60000), s());
+  check('Video oynuyor (gerekirse dokunustan sonra)', await until(() => !state.paused && state.t > 10.5, 150000), s());
 
   say({ type: 'seek', time: 60 });
   check('Uzaktan sarma: 60. saniye', await until(() => state.t >= 59 && state.t < 66, 10000), s());
@@ -111,6 +111,7 @@ const s = () => (state ? `${state.t}sn ${state.paused ? 'duruyor' : 'oynuyor'}` 
   await sleep(1500);
   todo = 'v.play()';
   check('iPhone oynatinca arkadasa haber gitti', await until(() => got('play'), 8000));
+  check('Video kendi baslayinca dokunma butonu kayboldu', await until(() => state.tap !== 'block', 5000));
   say({ type: 'chat', text: 'selam iphone' });
   check('Mesaj iPhone\'a ulasti', await until(() => /selam iphone/.test(state.log), 8000));
   // Farkli bolum: sarma uygulanmamali

@@ -59,6 +59,11 @@ final class SafariTests: XCTestCase {
         safari.open(URL(string: "http://localhost:8000/")!)
         sleep(25)
         shot("sayfa", safari)
+        // Safari'nin tanitim balonu ilk dokunusu yutuyor: once onu kapat
+        for l in ["Close", "close", "Dismiss", "dismiss popup"] {
+            let c = safari.buttons[l].firstMatch
+            if c.exists && c.isHittable { c.tap(); sleep(1); break }
+        }
         // Izin penceresi cikarsa kabul et
         for t in ["Always Allow", "Always Allow on Every Website", "Allow for One Day"] {
             let b = safari.buttons[t]
@@ -66,7 +71,7 @@ final class SafariTests: XCTestCase {
         }
 
         // 3) Arkadasin komutlari surerken: dokunma butonu cikarsa dokun, arada goruntu al
-        let end = Date().addingTimeInterval(260)
+        let end = Date().addingTimeInterval(400)
         var tapped = false, turn = 0
         while Date() < end {
             let b = safari.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Tap to continue' OR label CONTAINS 'Devam etmek'")).firstMatch
