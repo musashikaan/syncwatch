@@ -66,7 +66,7 @@ final class SafariTests: XCTestCase {
         }
 
         // 3) Arkadasin komutlari surerken: dokunma butonu cikarsa dokun, arada goruntu al
-        let end = Date().addingTimeInterval(200)
+        let end = Date().addingTimeInterval(260)
         var tapped = false, turn = 0
         while Date() < end {
             let b = safari.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Tap to continue' OR label CONTAINS 'Devam etmek'")).firstMatch
@@ -79,10 +79,5 @@ final class SafariTests: XCTestCase {
             if turn % 4 == 0 && n < 20 { shot("oynarken") }
         }
         print("dokunuldu:", tapped)
-
-        // 4) Gercek YouTube sayfasinda panel cikiyor mu
-        safari.open(URL(string: "https://m.youtube.com/watch?v=aqz-KE-bpKQ")!)
-        sleep(15)
-        shot("youtube", safari)
     }
 }

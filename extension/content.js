@@ -165,6 +165,7 @@
       #sw-box.phone #sw-chat{resize:none;left:0!important;right:0;top:auto!important;bottom:var(--sw-kb,0px);width:100%!important;height:min(48vh,var(--sw-vh,48vh))!important;max-width:none;max-height:none;min-width:0;min-height:0;border-radius:16px 16px 0 0;padding-bottom:var(--sw-safe,env(safe-area-inset-bottom))}
       #sw-box.phone #sw-fab{left:auto!important;top:auto!important;right:calc(12px + env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom))}
       #sw-box.phone .sw-peek,#sw-box.phone .sw-flypic{left:auto!important;top:auto!important;right:calc(12px + env(safe-area-inset-right));bottom:calc(136px + env(safe-area-inset-bottom))}
+      #sw-box.phone #sw-ep{top:calc(72px + env(safe-area-inset-top));width:max-content}
       #sw-box.phone #sw-toast{max-width:92vw;white-space:normal;text-align:center}
       @media (orientation:landscape){
         #sw-box.phone #sw-chat{left:auto!important;top:0!important;bottom:auto;width:min(42vw,340px)!important;height:var(--sw-full,100%)!important;border-radius:16px 0 0 16px;padding-right:env(safe-area-inset-right)}
@@ -831,6 +832,7 @@
     if (adActive && PLAYBACK.has(m.type) && m.type !== 'buffer' && m.type !== 'buffer-end') return;
     switch (m.type) {
       case 'joined':
+        if (PHONE) setConnMin(true);   // telefonda panel videonun ustunu kapatmasin
         status(T.connected, '#2ecc71');
         updatePeople();
         break;

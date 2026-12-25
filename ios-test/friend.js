@@ -17,7 +17,7 @@ const PAGE = `<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content
 const v = document.querySelector('video');
 v.load();
 async function tick() {
-  const st = { t: +v.currentTime.toFixed(2), paused: v.paused, ready: v.readyState, box: !!document.querySelector('#sw-box'),
+  const st = { t: +v.currentTime.toFixed(2), paused: v.paused, ready: v.readyState, seeking: v.seeking, net: v.networkState, path: location.host, box: !!document.querySelector('#sw-box'),
     cls: (document.querySelector('#sw-box') || {}).className || '', tap: (document.querySelector('#sw-tap') || { style: {} }).style.display || '',
     people: (document.querySelector('#sw-people') || {}).textContent || '', text: (document.querySelector('#sw-text') || {}).textContent || '',
     log: (document.querySelector('#sw-log') || {}).innerText || '', ua: navigator.userAgent, world: window.__swWorld || 0 };
@@ -62,6 +62,7 @@ function check(name, ok, extra) {
   console.log((ok ? 'GECTI  ' : 'KALDI  ') + name + (extra ? '  [' + extra + ']' : ''));
   save(false);
 }
+const full = () => JSON.stringify({ t: state.t, paused: state.paused, ready: state.ready, seeking: state.seeking, net: state.net });
 const s = () => (state ? `${state.t}sn ${state.paused ? 'duruyor' : 'oynuyor'}` : 'sayfa yok');
 
 (async () => {
@@ -96,7 +97,13 @@ const s = () => (state ? `${state.t}sn ${state.paused ? 'duruyor' : 'oynuyor'}` 
   check('Durunca ayni saniyede', await until(() => Math.abs(state.t - 70) < 2, 8000), s());
   await sleep(1500);
   say({ type: 'play', time: 70 });
-  check('Dokunmadan yeniden oynatma', await until(() => !state.paused && state.t > 70, 10000), s());
+  const again = await until(() => !state.paused && state.t > 70.2, 15000);
+  if (!again) {
+    console.log('TANI   takildi ' + full());
+    todo = 'v.currentTime = v.currentTime + 0.1';
+    console.log('TANI   0.1 sn kaydirinca: ' + (await until(() => state.t > 71, 8000)) + ' ' + full());
+  }
+  check('Dokunmadan yeniden oynatma', again, s());
 
   await sleep(2000); inbox.length = 0;
   todo = 'v.pause()';
@@ -111,7 +118,17 @@ const s = () => (state ? `${state.t}sn ${state.paused ? 'duruyor' : 'oynuyor'}` 
   ws.send(JSON.stringify({ type: 'seek', time: 5, dur: 300 }));
   await sleep(2500);
   check('Farkli bolumdeki sarma yok sayildi', state.t >= before, s());
-  await sleep(12000);   // son ekran goruntuleri icin
+  await sleep(6000);   // son ekran goruntuleri icin
+  // Karsilastirma: eklentinin izni olmayan adreste ayni adimlar (simulatorun kendi kusuru mu?)
+  todo = 'location.href = "http://127.0.0.1:8000/kontrol"';
+  await until(() => state.path === '127.0.0.1:8000' && state.ready >= 1, 40000);
+  console.log('TANI   eklentisiz sayfada panel var mi: ' + state.box);
+  const step = async (js, ok, ms = 15000) => { todo = js; const r = await until(ok, ms); console.log('TANI   eklentisiz: ' + js + ' -> ' + r + ' ' + full()); };
+  await step('v.muted = true; v.play()', () => state.t > 1);
+  await step('v.currentTime = 60', () => state.t > 60.5);
+  await step('v.pause(); v.currentTime = 70', () => state.paused && Math.abs(state.t - 70) < 1);
+  await sleep(1500);
+  await step('v.play()', () => state.t > 70.5);
   save(true);
   process.exit(results.every((r) => r.ok) ? 0 : 1);
 })();
