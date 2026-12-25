@@ -28,12 +28,12 @@ jobs:
         run: |
           TOOL=safari-web-extension-packager; xcrun -f $TOOL || TOOL=safari-web-extension-converter
           xcrun $TOOL build/ext --project-location build/safari --app-name SyncWatch \
-            --bundle-identifier com.musashikaan.syncwatch --swift --ios-only --copy-resources --no-open --no-prompt --force 2>&1 | tee /tmp/swtest/paketleyici.txt
+            --bundle-identifier com.musashikaan.SyncWatch --swift --ios-only --copy-resources --no-open --no-prompt --force 2>&1 | tee /tmp/swtest/paketleyici.txt
           PROJ=$(find build/safari -name '*.xcodeproj' | head -1); echo "$PROJ"
           xcodebuild -project "$PROJ" -list
           SCHEME=$(xcodebuild -project "$PROJ" -list -json | python3 -c "import json,sys;print(json.load(sys.stdin)['project']['schemes'][0])")
           xcodebuild -project "$PROJ" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGN_IDENTITY=- build | tail -5
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGN_IDENTITY=- build > /tmp/swtest/derleme.txt 2>&1 || { grep -A8 'error:\|FAILED' /tmp/swtest/derleme.txt; exit 1; }
           find build/dd/Build/Products -name '*.app' -maxdepth 3
       - name: Simulatoru ac ve kur
         run: |
@@ -47,7 +47,7 @@ jobs:
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
           APP=$(find build/dd/Build/Products -name '*.app' -maxdepth 3 | head -1)
           xcrun simctl install "$UDID" "$APP"
-          xcrun simctl launch "$UDID" com.musashikaan.syncwatch || true
+          xcrun simctl launch "$UDID" com.musashikaan.SyncWatch || true
       - name: Test
         run: |
           node ios-test/friend.js > /tmp/swtest/arkadas.txt 2>&1 &
@@ -61,6 +61,12 @@ jobs:
           python3 -c "
           import json;d=json.load(open('/tmp/swtest/results.json'))
           import sys;sys.exit(0 if d['done'] and all(r['ok'] for r in d['results']) else 1)"
+      - name: Goruntuleri loga yaz
+        if: always()
+        run: |
+          cd /tmp/swtest; ls
+          for f in *.txt; do case $f in [0-9]*) echo "@@TXT $f"; grep -oE "^ *[A-Z][A-Za-z]+, .*(identifier|label|value).*" "$f" | sed -E 's/0x[0-9a-f]+, //' | cut -c1-200 | head -90;; esac; done
+          for f in $(ls [0-9]*.png 2>/dev/null | head -22); do sips -Z 700 -s format jpeg -s formatOptions 45 "$f" --out /tmp/k.jpg >/dev/null; echo "@@IMG $f"; base64 -i /tmp/k.jpg | fold -w 4000; echo "@@END"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

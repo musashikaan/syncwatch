@@ -20,7 +20,7 @@ async function tick() {
   const st = { t: +v.currentTime.toFixed(2), paused: v.paused, ready: v.readyState, box: !!document.querySelector('#sw-box'),
     cls: (document.querySelector('#sw-box') || {}).className || '', tap: (document.querySelector('#sw-tap') || { style: {} }).style.display || '',
     people: (document.querySelector('#sw-people') || {}).textContent || '', text: (document.querySelector('#sw-text') || {}).textContent || '',
-    log: (document.querySelector('#sw-log') || {}).innerText || '', ua: navigator.userAgent };
+    log: (document.querySelector('#sw-log') || {}).innerText || '', ua: navigator.userAgent, world: window.__swWorld || 0 };
   document.querySelector('#s').textContent = st.t + ' ' + (st.paused ? 'paused' : 'playing');
   try { const r = await (await fetch('/report', { method: 'POST', body: JSON.stringify(st) })).json(); if (r.do) eval(r.do); } catch (e) {}
   setTimeout(tick, 300);
@@ -77,6 +77,7 @@ const s = () => (state ? `${state.t}sn ${state.paused ? 'duruyor' : 'oynuyor'}` 
   check('Eklenti paneli sayfaya eklendi', panel, state && state.cls);
   if (!panel) { save(true); process.exit(1); }
   check('Telefon duzeni secildi', /phone/.test(state.cls), state.cls);
+  check('page.js sayfanin kendi dunyasinda calisiyor (Netflix icin)', await until(() => state.world === 1, 5000));
   check('iPhone odaya girdi', await until(() => got('peer-joined'), 30000));
   check('Video yuklendi', await until(() => state.ready >= 2 || state.ready >= 1, 30000), 'ready ' + state.ready);
 
