@@ -13,11 +13,12 @@ const VIDEO = fs.readFileSync(path.join(__dirname, 'video.mp4'));
 const PAGE = `<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SyncWatch test</title><body style="margin:0;background:#111;color:#888;font:16px system-ui">
 <video src="/video.mp4" playsinline preload="auto" style="width:100vw;height:56vw;display:block;margin-top:80px"></video><p id="s">...</p>
-<script>
+<div id="k"></div><script>
 const v = document.querySelector('video');
 v.load();
+if (location.pathname !== '/') { const b = document.createElement('button'); b.textContent = 'Tap to continue'; b.style.cssText = 'font-size:24px;padding:20px;margin:40px'; b.onclick = () => { v.play(); b.remove(); }; document.querySelector('#k').append(b); }
 async function tick() {
-  const st = { t: +v.currentTime.toFixed(2), paused: v.paused, ready: v.readyState, seeking: v.seeking, net: v.networkState, path: location.host, box: !!document.querySelector('#sw-box'),
+  const st = { t: +v.currentTime.toFixed(2), paused: v.paused, ready: v.readyState, seeking: v.seeking, net: v.networkState, path: location.host + location.pathname, box: !!document.querySelector('#sw-box'),
     cls: (document.querySelector('#sw-box') || {}).className || '', tap: (document.querySelector('#sw-tap') || { style: {} }).style.display || '',
     people: (document.querySelector('#sw-people') || {}).textContent || '', text: (document.querySelector('#sw-text') || {}).textContent || '',
     log: (document.querySelector('#sw-log') || {}).innerText || '', ua: navigator.userAgent, world: window.__swWorld || 0 };
@@ -120,16 +121,20 @@ const s = () => (state ? `${state.t}sn ${state.paused ? 'duruyor' : 'oynuyor'}` 
   await sleep(2500);
   check('Farkli bolumdeki sarma yok sayildi', state.t >= before, s());
   await sleep(6000);   // son ekran goruntuleri icin
-  // Karsilastirma: eklentinin izni olmayan adreste ayni adimlar (simulatorun kendi kusuru mu?)
-  todo = 'location.href = "http://127.0.0.1:8000/kontrol"';
-  await until(() => state.path === '127.0.0.1:8000' && state.ready >= 1, 40000);
-  console.log('TANI   eklentisiz sayfada panel var mi: ' + state.box);
-  const step = async (js, ok, ms = 15000) => { todo = js; const r = await until(ok, ms); console.log('TANI   eklentisiz: ' + js + ' -> ' + r + ' ' + full()); };
-  await step('v.muted = true; v.play()', () => state.t > 1);
-  await step('v.currentTime = 60', () => state.t > 60.5);
-  await step('v.pause(); v.currentTime = 70', () => state.paused && Math.abs(state.t - 70) < 1);
-  await sleep(1500);
-  await step('v.play()', () => state.t > 70.5);
+  // Karsilastirma: eklentinin izni olmayan adreste, SESLI, ayni adimlar
+  const step = async (js, ok, ms = 12000) => { todo = js; const r = await until(ok, ms); console.log('TANI     ' + js + ' -> ' + r + ' ' + full()); };
+  for (const [ad, sar] of [['ayni anda', "v.pause(); v.currentTime = 70"], ['beklemeli', "v.pause(); setTimeout(() => (v.currentTime = 70), 400)"], ['once sar', "v.currentTime = 70; v.addEventListener('seeked', () => v.pause(), { once: true })"]]) {
+    const yol = '/k' + ad.length + ad[0];
+    todo = `location.href = "http://127.0.0.1:8000${yol}"`;
+    await until(() => state.path === '127.0.0.1:8000' + yol && state.ready >= 1, 40000);
+    console.log('TANI   eklentisiz, sesli, ' + ad + ' (panel: ' + state.box + ')');
+    console.log('TANI     dokunusla basladi: ' + (await until(() => state.t > 1, 60000)));
+    await step('v.currentTime = 60', () => state.t > 60.5);
+    await sleep(1000);
+    await step(sar, () => state.paused && Math.abs(state.t - 70) < 1);
+    await sleep(1500);
+    await step('v.play()', () => state.t > 70.5);
+  }
   save(true);
   process.exit(results.every((r) => r.ok) ? 0 : 1);
 })();
