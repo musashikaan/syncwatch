@@ -24,6 +24,8 @@ final class SafariTests: XCTestCase {
         return false
     }
 
+    override func setUp() { continueAfterFailure = true }
+
     func testSync() throws {
         // 1) Ayarlar > Uygulamalar > Safari > Uzantilar > SyncWatch
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
@@ -33,16 +35,21 @@ final class SafariTests: XCTestCase {
         shot("safari", settings)
         tap(settings, "Extensions")
         shot("uzantilar", settings)
-        tap(settings, "SyncWatch", scrolls: 2)
-        sleep(1); shot("syncwatch", settings)
-        for i in 0..<min(settings.switches.count, 2) {
-            let sw = settings.switches.element(boundBy: i)
-            if (sw.value as? String) == "0" { sw.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap(); sleep(1) }
+        tap(settings, "SyncWatch – Watch Together", scrolls: 1)
+        _ = settings.switches.firstMatch.waitForExistence(timeout: 20)
+        shot("syncwatch", settings)
+        let sw = settings.switches.firstMatch
+        if sw.exists, (sw.value as? String) != "1" {
+            sw.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap(); sleep(3)
+            if (sw.value as? String) != "1" { sw.switches.firstMatch.tap(); sleep(3) }
         }
         shot("acildi", settings)
         // Tum sitelere izin
         for site in ["All Websites", "Other Websites", "localhost"] {
-            if tap(settings, site, scrolls: 1) { sleep(1); tap(settings, "Allow", scrolls: 0); sleep(1); shot("izin-" + site, settings); break }
+            if tap(settings, site, scrolls: site == "All Websites" ? 2 : 0) {
+                sleep(2); shot("izin", settings)
+                tap(settings, "Allow", scrolls: 0); sleep(2); shot("izin-verildi", settings); break
+            }
         }
 
         // 2) Test sayfasi
@@ -50,20 +57,26 @@ final class SafariTests: XCTestCase {
         safari.launch()
         sleep(2)
         safari.open(URL(string: "http://localhost:8000/")!)
-        sleep(6)
+        sleep(25)
         shot("sayfa", safari)
+        // Izin penceresi cikarsa kabul et
+        for t in ["Always Allow", "Always Allow on Every Website", "Allow for One Day"] {
+            let b = safari.buttons[t]
+            if b.exists && b.isHittable { b.tap(); sleep(2); shot("izin-penceresi", safari) }
+        }
 
         // 3) Arkadasin komutlari surerken: dokunma butonu cikarsa dokun, arada goruntu al
-        let end = Date().addingTimeInterval(120)
-        var tapped = false
+        let end = Date().addingTimeInterval(200)
+        var tapped = false, turn = 0
         while Date() < end {
             let b = safari.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Tap to continue' OR label CONTAINS 'Devam etmek'")).firstMatch
             if b.exists && b.isHittable {
                 shot("dokunma-butonu", safari); b.tap(); tapped = true; sleep(2); shot("dokunustan-sonra")
             }
             if let d = FileManager.default.contents(atPath: out + "/results.json"), let s = String(data: d, encoding: .utf8), s.contains("\"done\": true") { break }
-            sleep(2)
-            if n < 30 { shot("oynarken") }
+            sleep(3)
+            turn += 1
+            if turn % 4 == 0 && n < 20 { shot("oynarken") }
         }
         print("dokunuldu:", tapped)
 
