@@ -40,8 +40,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     static func rotate(landscape: Bool) {
         guard UIDevice.current.userInterfaceIdiom == .phone,
               let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
-        mask = landscape ? .landscape : .allButUpsideDown
+        mask = landscape ? .landscape : .portrait
         scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
         scene.requestGeometryUpdate(.iOS(interfaceOrientations: landscape ? .landscapeRight : .portrait)) { _ in }
+        // Once dik konuma don, sonra kullanici telefonu cevirirse ekran yine donebilsin
+        if !landscape {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                guard mask == .portrait else { return }
+                mask = .allButUpsideDown
+                scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+            }
+        }
     }
 }

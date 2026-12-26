@@ -143,6 +143,11 @@ extension WebModel: WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUID
         if a.targetFrame?.isMainFrame ?? true, let host = a.request.url?.host(), host.hasSuffix("apps.apple.com") || host.hasSuffix("itunes.apple.com") {
             return decisionHandler(.cancel, preferences)
         }
+        // Netflix'e baska bir sayfadaki linkten gelindiyse kimligi degistirip yeniden ac
+        if a.targetFrame?.isMainFrame ?? false, a.request.httpMethod == "GET", let u = a.request.url, Self.agent(for: u) ?? "" != w.customUserAgent ?? "" {
+            decisionHandler(.cancel, preferences)
+            return go(u)
+        }
         decisionHandler(.allow, preferences)
     }
 

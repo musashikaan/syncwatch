@@ -90,6 +90,8 @@
     <style>
       #sw-box{position:fixed;top:0;left:0;z-index:2147483647;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;text-align:left}
       #sw-box *{box-sizing:border-box}
+      #sw-recent{display:flex;gap:2px}
+      #sw-file{display:none}
       #sw-box .sw-win{position:fixed;background:rgba(16,16,24,.93);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
       #sw-box .sw-head{display:flex;align-items:center;gap:8px;padding:7px 8px 7px 12px;cursor:move;user-select:none;touch-action:none}
       #sw-box .sw-head b{font-size:14px}
@@ -202,13 +204,13 @@
       <div class="sw-pop" id="sw-emojipop"><div class="sw-grid" id="sw-emojigrid"></div></div>
       <div class="sw-pop" id="sw-stickerpop"></div>
       <div class="sw-tools">
-        <span id="sw-recent" style="display:flex;gap:2px"></span>
+        <span id="sw-recent"></span>
         <span class="sw-sep"></span>
         <button class="sw-ib" id="sw-emojibtn" title="${T.emojis}">😀</button>
         <button class="sw-ib" id="sw-stickerbtn" title="${T.stickers}">🖼️</button>
       </div>
       <div class="sw-inrow"><input id="sw-msg" placeholder="${T.msg}" maxlength="300"><button id="sw-send" title="${T.send}">➤</button></div>
-      <input type="file" id="sw-file" accept="image/*" multiple style="display:none">
+      <input type="file" id="sw-file" accept="image/*" multiple>
     </div>
 
     <div id="sw-fab" title="${T.openChat}">💬<span class="sw-badge" id="sw-badge"></span></div>
@@ -219,6 +221,15 @@
   box.classList.toggle('touch', TOUCH);
   box.classList.toggle('phone', PHONE);
   document.body.appendChild(box);
+  // Bazi siteler sayfaya <style> eklenmesini yasaklar; o zaman ayni CSS'i yasagin kapsamadigi yoldan ver
+  const css = box.querySelector('style');
+  if (!css.sheet || !css.sheet.cssRules.length) {
+    try {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(css.textContent);
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    } catch {}
+  }
 
   const $ = (id) => box.querySelector('#' + id);
   const conn = $('sw-conn');

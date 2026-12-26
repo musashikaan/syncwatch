@@ -57,6 +57,9 @@ jobs:
           xcodebuild build-for-testing -project SyncWatch.xcodeproj -scheme SyncWatch -destination "id=$UDID" -derivedDataPath build/dd > /tmp/swtest/derleme.log 2>&1 \
             || { grep -E 'error|FAILED' /tmp/swtest/derleme.log | sort -u | head -40; exit 1; }
           xcrun simctl bootstatus "$UDID" -b | tail -1
+          openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=localhost -addext subjectAltName=DNS:localhost \
+            -addext extendedKeyUsage=serverAuth -keyout /tmp/swtest/key.pem -out /tmp/swtest/cert.pem 2>/dev/null
+          xcrun simctl keychain "$UDID" add-root-cert /tmp/swtest/cert.pem
       - name: Test
         run: |
           APP=1 node ios-test/friend.js > /tmp/swtest/arkadas.log 2>&1 &

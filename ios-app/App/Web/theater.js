@@ -28,7 +28,12 @@
   function apply() {
     if (!on) return;
     if (!v || !v.isConnected) { const n = find(); if (!n) return exit(); v = n; }
-    css(v, { position: 'fixed', left: '0', top: '0', width: '100vw', height: '100vh', 'max-width': 'none', 'max-height': 'none',
+    // Sohbet yanda aciksa video onun altinda kalmasin, yanina kuculsun
+    const chat = document.querySelector('#sw-chat');
+    const cr = chat && chat.getBoundingClientRect();
+    const side = cr && cr.width && cr.height > innerHeight * 0.8 && cr.right > innerWidth - 4 ? Math.round(cr.left) + 'px' : '100vw';
+    st(ui, { width: side });
+    css(v, { position: 'fixed', left: '0', top: '0', width: side, height: '100vh', 'max-width': 'none', 'max-height': 'none',
       margin: '0', transform: 'none', 'object-fit': 'contain', 'z-index': String(Z), background: '#000', opacity: '1', visibility: 'visible', 'pointer-events': 'none' });
     for (let el = v.parentElement, child = v; el && el !== document.documentElement; child = el, el = el.parentElement) {
       css(el, { transform: 'none', filter: 'none', perspective: 'none', contain: 'none', 'will-change': 'auto', 'clip-path': 'none', overflow: 'visible', opacity: '1', 'backdrop-filter': 'none' });
@@ -54,12 +59,15 @@
     else if (action === 'play') { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
     else v.pause();
   }
+  // Baglanti seridi de kontrollerle birlikte gizlensin
+  function strip(show) { const c = document.querySelector('#sw-conn'); if (c) { c.style.opacity = show ? '' : '0'; c.style.pointerEvents = show ? '' : 'none'; } }
   function showUI() {
+    strip(true);
     for (const c of ui.children) st(c, { opacity: '1', 'pointer-events': 'auto' });
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => { if (on && !v.paused && !dragging) hideUI(); }, 3500);
   }
-  function hideUI() { for (const c of ui.children) st(c, { opacity: '0', 'pointer-events': 'none' }); }
+  function hideUI() { strip(false); for (const c of ui.children) st(c, { opacity: '0', 'pointer-events': 'none' }); }
 
   function build() {
     ui = document.createElement('div');
@@ -103,9 +111,10 @@
     if (!on) return;
     on = false;
     clearInterval(timer); clearTimeout(hideTimer);
-    for (const [el, s] of saved) s == null ? el.removeAttribute('style') : el.setAttribute('style', s);
+    for (const [el, s] of saved) { el.style.cssText = s || ''; if (s == null) el.removeAttribute('style'); };
     saved = new Map();
     ui.remove();
+    strip(true);
     tell({ type: 'theater', on: false });
   }
   window.__swTheater = { toggle: () => (on ? exit() : enter()), exit };

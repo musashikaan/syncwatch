@@ -55,6 +55,14 @@ http.createServer((req, res) => {
   res.writeHead(200, head);
   res.end(PAGE);
 }).listen(8000);
+// Gercek siteler sifreli sayfadir ve sadece wss:// kabul eder: ayni sunucuyu 8443'te sifreli de sun
+if (APP && fs.existsSync(OUT + '/cert.pem')) {
+  const net = require('net');
+  require('tls').createServer({ key: fs.readFileSync(OUT + '/key.pem'), cert: fs.readFileSync(OUT + '/cert.pem') }, (c) => {
+    const s = net.connect(8080, '127.0.0.1');
+    c.pipe(s).pipe(c); c.on('error', () => s.destroy()); s.on('error', () => c.destroy());
+  }).on('tlsClientError', (e) => console.log('TLS', e.message)).listen(8443);
+}
 
 const inbox = [];
 const results = [];

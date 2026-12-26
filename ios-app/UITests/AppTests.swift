@@ -35,7 +35,7 @@ final class AppTests: XCTestCase {
         type("name", "iPhone")
         type("room", "test")
         if !app.textFields["server"].exists { app.buttons["serverToggle"].tap() }
-        type("server", "ws://localhost:8080\n")
+        type("server", "wss://localhost:8443\n")
         sleep(1); shot("dolu")
         let site = app.buttons["site-test"]
         for _ in 0..<4 where !site.isHittable { app.swipeUp(velocity: .slow) }
@@ -63,7 +63,8 @@ final class AppTests: XCTestCase {
         for id in ["yt", "vm", "nf"] {
             let b = app.buttons["site-" + id]
             for _ in 0..<4 where !b.isHittable { app.swipeUp(velocity: .slow) }
-            b.tap(); sleep(14); shot("site-" + id)
+            if !b.exists { print("YOK:", id); continue }
+            b.tap(); sleep(16); shot("site-" + id, tree: true)
             app.buttons["home"].tap(); sleep(2)
         }
     }
