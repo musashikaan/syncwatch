@@ -54,9 +54,10 @@ final class AppTests: XCTestCase {
         let web = app.webViews.firstMatch
         let x = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Exit theater' OR label CONTAINS 'Sinema modundan'")).firstMatch
         if !x.exists || !x.isHittable { web.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.15)).tap(); sleep(1) }
-        shot("sinema-kontrol"); x.tap(); sleep(3)
-        // Kontroller gizliyken ilk dokunus sadece onlari gosterir
-        if !app.buttons["home"].exists && x.exists { x.tap() }
+        shot("sinema-kontrol"); // Kontroller gizliyken ilk dokunus sadece onlari gosterir, 3,5 sn icinde ikinci dokunus cikarir
+        let c = web.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x.frame.midX - web.frame.minX, dy: x.frame.midY - web.frame.minY))
+        c.tap(); sleep(1)
+        for _ in 0..<4 where !app.buttons["home"].exists { c.tap(); usleep(900_000) }
         sleep(3); shot("sinema-cikis")
         _ = waitFor("\"done\": true", 90)
 
