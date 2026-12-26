@@ -59,6 +59,7 @@ http.createServer((req, res) => {
 if (APP && fs.existsSync(OUT + '/cert.pem')) {
   const net = require('net');
   require('tls').createServer({ key: fs.readFileSync(OUT + '/key.pem'), cert: fs.readFileSync(OUT + '/cert.pem') }, (c) => {
+    console.log('TLS baglanti', new Date().toISOString().slice(11, 19));
     const s = net.connect(8080, '127.0.0.1');
     c.pipe(s).pipe(c); c.on('error', () => s.destroy()); s.on('error', () => c.destroy());
   }).on('tlsClientError', (e) => console.log('TLS', e.message)).listen(8443);

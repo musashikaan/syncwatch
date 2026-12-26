@@ -64,7 +64,9 @@ final class AppTests: XCTestCase {
             let b = app.buttons["site-" + id]
             for _ in 0..<4 where !b.isHittable { app.swipeUp(velocity: .slow) }
             if !b.exists { print("YOK:", id); continue }
-            b.tap(); sleep(16); shot("site-" + id, tree: true)
+            b.tap(); sleep(10); shot("site-" + id)
+            sleep(id == "yt" ? 15 : 5); shot("site-" + id + "-2", tree: true)
+            print("YOK: baglanti " + id, app.webViews.staticTexts["2 people"].exists ? "VAR" : "YOK")
             app.buttons["home"].tap(); sleep(2)
         }
     }

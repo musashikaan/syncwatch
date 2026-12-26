@@ -14,6 +14,11 @@ final class WebModel: NSObject, ObservableObject {
     private var watchers: [NSKeyValueObservation] = []
     /// Eklenti kodu sayfanin kendi kodundan ayri bir dunyada calisir (Safari uzantilarindaki gibi)
     private let world = WKContentWorld.world(name: "SyncWatch")
+    private lazy var sockets = Sockets { [weak self] id, what, data in
+        guard let self, let w = self.webView else { return }
+        w.callAsyncJavaScript("globalThis.__swSocket && globalThis.__swSocket(id, what, data)",
+                              arguments: ["id": id, "what": what, "data": data], in: nil, in: self.world, completionHandler: nil)
+    }
 
     static func url(from text: String) -> URL? {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -47,6 +52,7 @@ final class WebModel: NSObject, ObservableObject {
     func close() {
         if theater { theater = false; AppDelegate.rotate(landscape: false) }
         watchers = []
+        sockets.closeAll()
         webView?.stopLoading()
         webView?.configuration.userContentController.removeAllScriptMessageHandlers()
         webView?.removeFromSuperview()
@@ -133,8 +139,20 @@ extension WebModel: WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUID
             Store.shared.merge(v.filter { $0.key.hasPrefix("sw_") })
             return replyHandler(true, nil)
         }
-        replyHandler(nil, "bad")
+        let id = o["id"] as? String ?? ""
+        switch op {
+        case "wsOpen":
+            guard let s = o["url"] as? String, let u = URL(string: s), ["ws", "wss"].contains(u.scheme?.lowercased() ?? "") else { return replyHandler(nil, "bad url") }
+            sockets.open(id, u)
+        case "wsSend": sockets.send(id, o["data"] as? String ?? "")
+        case "wsClose": sockets.close(id)
+        default: return replyHandler(nil, "bad")
+        }
+        replyHandler(true, nil)
     }
+
+    // Yeni sayfa geldi: eski sayfanin oda baglantisi kapansin
+    func webView(_ w: WKWebView, didCommit n: WKNavigation!) { sockets.closeAll() }
 
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, preferences: WKWebpagePreferences, decisionHandler: @escaping (WKNavigationActionPolicy, WKWebpagePreferences) -> Void) {
         // Siteler kendi uygulamalarini (youtube://, nflx://, App Store) acmaya calisir: burada kal
@@ -159,7 +177,7 @@ extension WebModel: WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUID
         if (e as NSError).code != NSURLErrorCancelled { flash(e.localizedDescription) }
     }
 
-    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { w.reload() }
+    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { sockets.closeAll(); w.reload() }
 
     // Yeni sekme isteyen linkler ayni pencerede acilsin
     func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
