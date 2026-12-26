@@ -22,6 +22,7 @@ takılma bilgisini odadakilere iletir. Video hiçbir yere aktarılmaz.
   Prime Video, Disney+, HBO Max, Apple TV+, Twitch, Vimeo, Dailymotion, MUBI, Exxen, Gain, tabii, puhutv.
 - **Başka bir site:** araç çubuğundaki SyncWatch butonuna bas, panel o sayfaya eklenir
   (`<video>` kullanan hemen her sitede çalışır; bazı oynatıcılar sarmaya izin vermeyebilir).
+- **iPhone / iPad (deneme):** uygulamanın kendi içindeki tarayıcıda çalışır, başka uygulamaları kontrol edemez. Kurulum: [ios-app/KURULUM-iPhone.md](ios-app/KURULUM-iPhone.md)
 - **Android:** o an video oynatan uygulamayı (Netflix, YouTube, Prime Video, Disney+…) kendisi bulur;
   müzik uygulamalarını yok sayar.
 - Herkes farklı video açmışsa kimse sarılmaz, SyncWatch sadece uyarır.
