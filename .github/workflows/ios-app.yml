@@ -14,7 +14,8 @@ permissions:
 
 jobs:
   test:
-    runs-on: macos-latest
+    strategy: { fail-fast: false, matrix: { os: [macos-latest, macos-15] } }   # yeni ve eski iOS
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +44,7 @@ jobs:
           zip -qry SyncWatch.ipa Payload && ls -la SyncWatch.ipa && find Payload | head -60
           echo "@@IPA"; base64 -i SyncWatch.ipa | fold -w 4000; echo "@@IPAEND"
       - uses: actions/upload-artifact@v4
-        with: { name: SyncWatch-ipa, path: ios-app/SyncWatch.ipa }
+        with: { name: 'SyncWatch-ipa-${{ matrix.os }}', path: ios-app/SyncWatch.ipa }
       - name: Derle
         run: |
           cd ios-app
@@ -72,4 +73,4 @@ jobs:
           for f in $(ls [0-9]*.png 2>/dev/null | head -24); do sips -Z 700 -s format jpeg -s formatOptions 45 "$f" --out /tmp/k.jpg >/dev/null; echo "@@IMG $f"; base64 -i /tmp/k.jpg | fold -w 4000; echo "@@END"; done
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: uygulama-test, path: /tmp/swtest }
+        with: { name: 'uygulama-test-${{ matrix.os }}', path: /tmp/swtest }
