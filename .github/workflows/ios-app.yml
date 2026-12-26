@@ -13,28 +13,9 @@ permissions:
   contents: read
 
 jobs:
-  ipa:
-    runs-on: macos-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - run: brew install xcodegen
-      - name: Imzasiz IPA derle
-        run: |
-          cd ios-app && xcodegen
-          xcodebuild -project SyncWatch.xcodeproj -scheme SyncWatch -sdk iphoneos -configuration Release \
-            -destination 'generic/platform=iOS' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build > /tmp/ipa.txt 2>&1 \
-            || { grep -E 'error|warning: .*swift|FAILED' /tmp/ipa.txt | sort -u | head -40; exit 1; }
-          grep -E '\.swift:.*warning' /tmp/ipa.txt | sort -u | head -20 || true
-          mkdir Payload && cp -R build/dd/Build/Products/Release-iphoneos/SyncWatch.app Payload/
-          zip -qry SyncWatch.ipa Payload && ls -la SyncWatch.ipa && find Payload | head -60
-          echo "@@IPA"; base64 -i SyncWatch.ipa | fold -w 4000; echo "@@IPAEND"
-      - uses: actions/upload-artifact@v4
-        with: { name: SyncWatch-ipa, path: ios-app/SyncWatch.ipa }
-
   test:
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - name: Hazirlik
@@ -51,6 +32,18 @@ jobs:
           brew install xcodegen
           (cd server && npm install --no-audit --no-fund)
           cd ios-app && xcodegen
+      - name: Imzasiz IPA derle
+        run: |
+          cd ios-app
+          xcodebuild -project SyncWatch.xcodeproj -scheme SyncWatch -sdk iphoneos -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build/ipa CODE_SIGNING_ALLOWED=NO build > /tmp/ipa.txt 2>&1 \
+            || { grep -E 'error|warning: .*swift|FAILED' /tmp/ipa.txt | sort -u | head -40; exit 1; }
+          grep -E '\.swift:.*warning' /tmp/ipa.txt | sort -u | head -20 || true
+          mkdir Payload && cp -R build/ipa/Build/Products/Release-iphoneos/SyncWatch.app Payload/
+          zip -qry SyncWatch.ipa Payload && ls -la SyncWatch.ipa && find Payload | head -60
+          echo "@@IPA"; base64 -i SyncWatch.ipa | fold -w 4000; echo "@@IPAEND"
+      - uses: actions/upload-artifact@v4
+        with: { name: SyncWatch-ipa, path: ios-app/SyncWatch.ipa }
       - name: Derle
         run: |
           cd ios-app

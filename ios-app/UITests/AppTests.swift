@@ -60,7 +60,13 @@ final class AppTests: XCTestCase {
 
         // Gercek siteler: panel siteye ragmen aciliyor mu (video oynatmaya calismiyoruz)
         app.buttons["home"].tap(); sleep(2); shot("eve-donus")
-        for id in ["yt", "vm", "nf"] {
+        for (i, link) in ["https://www.w3.org/2010/05/video/mediaevents.html", "https://vimeo.com/76979871", "https://m.youtube.com/watch?v=aqz-KE-bpKQ"].enumerated() {
+            for _ in 0..<4 where !app.textFields["address"].isHittable { app.swipeUp(velocity: .slow) }
+            type("address", link + "\n")
+            for k in 1...4 { sleep(8); shot("video\(i)-\(k)") }
+            app.buttons["home"].tap(); sleep(2)
+        }
+        for id in ["yt", "nf"] {
             let b = app.buttons["site-" + id]
             for _ in 0..<4 where !b.isHittable { app.swipeUp(velocity: .slow) }
             if !b.exists { print("YOK:", id); continue }

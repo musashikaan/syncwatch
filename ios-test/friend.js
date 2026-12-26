@@ -154,7 +154,22 @@ const s = () => (state ? `${state.t}sn ${state.paused ? 'duruyor' : 'oynuyor'}` 
     results.push({ name: 'CIKIS_BEKLE', ok: true }); save(false);
     check('Sinemadan cikinca sayfa eski haline dondu', await until(() => !state.th && state.h < state.H && state.W < state.H, 60000), `${state.w}x${state.h} / ${state.W}x${state.H}`);
     save(true);
-    await sleep(120000);          // robot gercek siteleri gezerken sunucu acik kalsin
+    // Robot gercek siteleri gezerken: orada bir video acilinca uzaktan oynat, sar, durdur ve cevabi yaz
+    const seen = new Set();
+    const last = () => inbox.filter((m) => m.from === 'iPhone' && m.dur && !/test/i.test(m.title || '')).pop();
+    for (const end = Date.now() + 400000; Date.now() < end; await sleep(500)) {
+      const m = last();
+      if (!m || seen.has(m.title)) continue;
+      seen.add(m.title);
+      const id = { vid: m.vid, dur: m.dur, title: m.title };
+      const from = inbox.length, tell = (o) => ws.send(JSON.stringify({ ...o, ...id }));
+      const t0 = Math.min(20, m.dur / 3);
+      await sleep(3000); tell({ type: 'play', time: t0 });
+      await sleep(9000); tell({ type: 'pause', time: t0 + 9 });
+      await sleep(3000); tell({ type: 'play', time: t0 + 9 });
+      await sleep(5000);
+      console.log('GERCEK VIDEO', JSON.stringify(id), inbox.slice(from).map((x) => `${x.from}:${x.type}@${x.time == null ? '' : Number(x.time).toFixed(1)}`).join(' '));
+    }
     process.exit(0);
   }
   // Karsilastirma: eklentinin izni olmayan adreste, SESLI, ayni adimlar
