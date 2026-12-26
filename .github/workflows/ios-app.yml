@@ -1,0 +1,79 @@
+name: iPhone uygulamasi
+
+# SyncWatch iPhone uygulamasini derler, simulatorde bir insan gibi kullanip dener.
+# Artifacts -> SyncWatch-ipa (imzasiz IPA) ve uygulama-test (ekran goruntuleri)
+
+on:
+  push:
+    branches: [ios]
+    paths: ['ios-app/**', 'extension/**', 'ios-test/friend.js', 'server/**', '.github/workflows/ios-app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Imzasiz IPA derle
+        run: |
+          cd ios-app && xcodegen
+          xcodebuild -project SyncWatch.xcodeproj -scheme SyncWatch -sdk iphoneos -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build > /tmp/ipa.txt 2>&1 \
+            || { grep -E 'error|warning: .*swift|FAILED' /tmp/ipa.txt | sort -u | head -40; exit 1; }
+          grep -E '\.swift:.*warning' /tmp/ipa.txt | sort -u | head -20 || true
+          mkdir Payload && cp -R build/dd/Build/Products/Release-iphoneos/SyncWatch.app Payload/
+          zip -qry SyncWatch.ipa Payload && ls -la SyncWatch.ipa && find Payload | head -60
+          echo "@@IPA"; base64 -i SyncWatch.ipa | fold -w 4000; echo "@@IPAEND"
+      - uses: actions/upload-artifact@v4
+        with: { name: SyncWatch-ipa, path: ios-app/SyncWatch.ipa }
+
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hazirlik
+        run: |
+          mkdir -p /tmp/swtest
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[(k,x) for k in d if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')]
+          c.sort(key=lambda t:[int(n) for n in t[0].split('iOS-')[1].split('-')])
+          print(c[-1][1]['udid']); print(c[-1],file=sys.stderr)")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" &
+          brew install xcodegen
+          (cd server && npm install --no-audit --no-fund)
+          cd ios-app && xcodegen
+      - name: Derle
+        run: |
+          cd ios-app
+          xcodebuild build-for-testing -project SyncWatch.xcodeproj -scheme SyncWatch -destination "id=$UDID" -derivedDataPath build/dd > /tmp/swtest/derleme.log 2>&1 \
+            || { grep -E 'error|FAILED' /tmp/swtest/derleme.log | sort -u | head -40; exit 1; }
+          xcrun simctl bootstatus "$UDID" -b | tail -1
+      - name: Test
+        run: |
+          APP=1 node ios-test/friend.js > /tmp/swtest/arkadas.log 2>&1 &
+          cd ios-app
+          xcodebuild test-without-building -project SyncWatch.xcodeproj -scheme SyncWatch -destination "id=$UDID" -derivedDataPath build/dd > /tmp/swtest/xcode.log 2>&1 || true
+          grep -E 'error:|YOK:|TEST ' /tmp/swtest/xcode.log | head -20
+          echo ------; cat /tmp/swtest/arkadas.log
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i syncwatch || true
+          python3 -c "
+          import json,sys;d=json.load(open('/tmp/swtest/results.json'))
+          sys.exit(0 if d['done'] and all(r['ok'] for r in d['results']) else 1)"
+      - name: Goruntuleri loga yaz
+        if: always()
+        run: |
+          cd /tmp/swtest; ls
+          for f in [0-9]*.txt; do [ -f "$f" ] || continue; echo "@@TXT $f"; grep -oE "^ *[A-Z][A-Za-z]+, .*(identifier|label|value).*" "$f" | sed -E 's/0x[0-9a-f]+, //' | cut -c1-200 | head -90; done
+          for f in $(ls [0-9]*.png 2>/dev/null | head -24); do sips -Z 700 -s format jpeg -s formatOptions 45 "$f" --out /tmp/k.jpg >/dev/null; echo "@@IMG $f"; base64 -i /tmp/k.jpg | fold -w 4000; echo "@@END"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: uygulama-test, path: /tmp/swtest }

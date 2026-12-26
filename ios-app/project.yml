@@ -1,0 +1,74 @@
+name: SyncWatch
+options:
+  bundleIdPrefix: com.musashikaan
+  deploymentTarget: { iOS: "16.4" }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGN_IDENTITY: "-"
+targets:
+  SyncWatch:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - { path: ../extension/content.js, buildPhase: resources }
+      - { path: ../extension/page.js, buildPhase: resources }
+    info:
+      path: build/App-Info.plist
+      properties:
+        CFBundleDisplayName: SyncWatch
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleURLTypes: [{ CFBundleURLName: com.musashikaan.SyncWatch, CFBundleURLSchemes: [syncwatch] }]
+        CFBundleLocalizations: [en, tr]
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationCategoryType: public.app-category.entertainment
+        UILaunchScreen: { UIColorName: "" }
+        UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSCameraUsageDescription: "Fotograf cekip cikartma yapmak icin. / To take a photo and turn it into a sticker."
+        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
+        # Herkese acik sunucu kurulunca adresi buraya yaz; bos kalirsa kullanici kendisi girer
+        SWDefaultServer: ""
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.musashikaan.SyncWatch
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    dependencies: [{ target: SyncWatchSafari }]
+  SyncWatchSafari:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Extension
+      - { path: ../extension/manifest.json, buildPhase: resources }
+      - { path: ../extension/content.js, buildPhase: resources }
+      - { path: ../extension/page.js, buildPhase: resources }
+      - { path: ../extension/background.js, buildPhase: resources }
+      - { path: ../extension/_locales, type: folder, buildPhase: resources }
+      - { path: ../extension/icons, type: folder, buildPhase: resources }
+    info:
+      path: build/Ext-Info.plist
+      properties:
+        CFBundleDisplayName: SyncWatch
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.Safari.web-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).Handler
+    settings:
+      base: { PRODUCT_BUNDLE_IDENTIFIER: com.musashikaan.SyncWatch.Safari }
+  AppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES } }
+    dependencies: [{ target: SyncWatch }]
+schemes:
+  SyncWatch:
+    build: { targets: { SyncWatch: all, AppUITests: [test] } }
+    test: { targets: [AppUITests] }

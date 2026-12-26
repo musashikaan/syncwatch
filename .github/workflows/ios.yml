@@ -6,6 +6,7 @@ name: iPhone Safari testi
 on:
   push:
     branches: [ios]
+    paths: ['ios-test/UITests/**', 'ios-test/prepare.py', '.github/workflows/ios.yml']
   workflow_dispatch:
 
 permissions:

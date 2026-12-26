@@ -7,3 +7,7 @@ local.properties
 node_modules/
 package-lock.json
 ios-test/*.xcodeproj/
+ios-app/*.xcodeproj/
+ios-app/build/
+ios-app/Payload/
+*.ipa

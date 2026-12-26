@@ -7,13 +7,15 @@ process.env.PORT = '8080';
 require('../server/server.js');
 const WebSocket = require('../server/node_modules/ws');
 
+const APP = process.env.APP === '1';   // Safari yerine kendi uygulamamiz deneniyor
 const OUT = process.env.OUT || '/tmp/swtest';
 fs.mkdirSync(OUT, { recursive: true });
 const VIDEO = fs.readFileSync(path.join(__dirname, 'video.mp4'));
 const PAGE = `<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SyncWatch test</title><body style="margin:0;background:#111;color:#888;font:16px system-ui">
 <video src="/video.mp4" playsinline preload="auto" style="width:100vw;height:56vw;display:block;margin-top:80px"></video><p id="s">...</p>
-<div id="k"></div><script>
+<div id="k"></div><script nonce="n">
+const run = window.trustedTypes ? trustedTypes.createPolicy('t', { createScript: (x) => x }) : { createScript: (x) => x };
 const v = document.querySelector('video');
 v.load();
 if (location.pathname !== '/') { const b = document.createElement('button'); b.textContent = 'Tap to continue'; b.style.cssText = 'font-size:24px;padding:20px;margin:40px'; b.onclick = () => { v.play(); b.remove(); }; document.querySelector('#k').append(b); }
@@ -21,9 +23,9 @@ async function tick() {
   const st = { t: +v.currentTime.toFixed(2), paused: v.paused, ready: v.readyState, seeking: v.seeking, net: v.networkState, path: location.host + location.pathname, box: !!document.querySelector('#sw-box'),
     cls: (document.querySelector('#sw-box') || {}).className || '', tap: (document.querySelector('#sw-tap') || { style: {} }).style.display || '',
     people: (document.querySelector('#sw-people') || {}).textContent || '', text: (document.querySelector('#sw-text') || {}).textContent || '',
-    log: (document.querySelector('#sw-log') || {}).innerText || '', ua: navigator.userAgent, world: window.__swWorld || 0 };
+    log: (document.querySelector('#sw-log') || {}).innerText || '', ua: navigator.userAgent, world: window.__swWorld || 0, w: Math.round(v.getBoundingClientRect().width), h: Math.round(v.getBoundingClientRect().height), W: innerWidth, H: innerHeight, th: !!document.querySelector('#sw-theater'), ps: getComputedStyle(document.querySelector('#sw-conn') || document.body).position };
   document.querySelector('#s').textContent = st.t + ' ' + (st.paused ? 'paused' : 'playing');
-  try { const r = await (await fetch('/report', { method: 'POST', body: JSON.stringify(st) })).json(); if (r.do) eval(r.do); } catch (e) {}
+  try { const r = await (await fetch('/report', { method: 'POST', body: JSON.stringify(st) })).json(); if (r.do) (0, eval)(run.createScript(r.do)); } catch (e) {}
   setTimeout(tick, 300);
 }
 tick();
@@ -47,7 +49,10 @@ http.createServer((req, res) => {
     });
     return;
   }
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+  const head = { 'Content-Type': 'text/html; charset=utf-8' };
+  // YouTube ve Netflix'teki gibi siki guvenlik kurallari: eklenti bunlara ragmen calismali
+  if (APP) head['Content-Security-Policy'] = "default-src 'self'; connect-src 'self'; img-src 'self'; script-src 'nonce-n' 'unsafe-eval'; style-src 'self'; require-trusted-types-for 'script'";
+  res.writeHead(200, head);
   res.end(PAGE);
 }).listen(8000);
 
@@ -79,7 +84,8 @@ const s = () => (state ? `${state.t}sn ${state.paused ? 'duruyor' : 'oynuyor'}` 
   check('Eklenti paneli sayfaya eklendi', panel, state && state.cls);
   if (!panel) { save(true); process.exit(1); }
   check('Telefon duzeni secildi', /phone/.test(state.cls), state.cls);
-  check('page.js sayfanin kendi dunyasinda calisiyor (Netflix icin)', await until(() => state.world === 1, 5000));
+  check('Siki guvenlik kurallarina ragmen panel duzgun cizildi', state.ps === 'fixed', state.ps);
+  if (!APP) check('page.js sayfanin kendi dunyasinda calisiyor (Netflix icin)', await until(() => state.world === 1, 5000));
   check('iPhone odaya girdi', await until(() => got('peer-joined'), 30000));
   check('Video yuklendi', await until(() => state.ready >= 2 || state.ready >= 1, 30000), 'ready ' + state.ready);
 
@@ -87,6 +93,7 @@ const s = () => (state ? `${state.t}sn ${state.paused ? 'duruyor' : 'oynuyor'}` 
   await sleep(500);
   say({ type: 'play', time: 10 });
   const blocked = await until(() => state.tap === 'block' || !state.paused, 8000);
+  if (APP) check('Hic dokunmadan uzaktan basladi', await until(() => !state.paused && state.t > 10.2, 8000), s());
   check('Ilk uzaktan oynat: basladi ya da dokunma butonu cikti', blocked, state.tap === 'block' ? 'dokunma butonu cikti' : s());
   check('Video oynuyor (gerekirse dokunustan sonra)', await until(() => !state.paused && state.t > 10.5, 150000), s());
 
@@ -121,6 +128,26 @@ const s = () => (state ? `${state.t}sn ${state.paused ? 'duruyor' : 'oynuyor'}` 
   await sleep(2500);
   check('Farkli bolumdeki sarma yok sayildi', state.t >= before, s());
   await sleep(6000);   // son ekran goruntuleri icin
+  if (APP) {
+    // Sinema modu: robot butona basar, video tum ekrani kaplamali ve esitleme surmeli
+    results.push({ name: 'SINEMA_BEKLE', ok: true }); save(false);
+    check('Sinema modu acildi, video tum ekranda', await until(() => state.th && state.w === state.W && state.h === state.H, 60000), `${state.w}x${state.h} / ${state.W}x${state.H}`);
+    check('Ekran yatay dondu', await until(() => state.W > state.H, 10000), `${state.W}x${state.H}`);
+    say({ type: 'pause', time: 30 });
+    check('Sinemada uzaktan durdurma', await until(() => state.paused && Math.abs(state.t - 30) < 2, 10000), s());
+    await sleep(1500);
+    say({ type: 'play', time: 30 });
+    check('Sinemada uzaktan oynatma', await until(() => !state.paused && state.t > 30.3, 15000), s());
+    say({ type: 'chat', text: 'sinemadan selam' });
+    check('Sinemada mesaj geldi', await until(() => /sinemadan selam/.test(state.log), 8000));
+    results.push({ name: 'SOHBET_BEKLE', ok: true }); save(false);
+    await sleep(9000);
+    results.push({ name: 'CIKIS_BEKLE', ok: true }); save(false);
+    check('Sinemadan cikinca sayfa eski haline dondu', await until(() => !state.th && state.h < state.H && state.W < state.H, 60000), `${state.w}x${state.h} / ${state.W}x${state.H}`);
+    save(true);
+    await sleep(120000);          // robot gercek siteleri gezerken sunucu acik kalsin
+    process.exit(0);
+  }
   // Karsilastirma: eklentinin izni olmayan adreste, SESLI, ayni adimlar
   const step = async (js, ok, ms = 12000) => { todo = js; const r = await until(ok, ms); console.log('TANI     ' + js + ' -> ' + r + ' ' + full()); };
   for (const [ad, sar] of [['ayni anda', "v.pause(); v.currentTime = 70"], ['beklemeli', "v.pause(); setTimeout(() => (v.currentTime = 70), 400)"], ['once sar', "v.currentTime = 70; v.addEventListener('seeked', () => v.pause(), { once: true })"]]) {

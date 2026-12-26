@@ -7,7 +7,7 @@ name: APK derle
 on:
   push:
     branches: ['**']
-    paths-ignore: ['docs/**', 'extension/**', 'server/**', 'ios-test/**', '.github/workflows/ios.yml', '*.md']
+    paths-ignore: ['docs/**', 'extension/**', 'server/**', 'ios-test/**', 'ios-app/**', '.github/workflows/ios*.yml', '*.md']
   release:
     types: [published]
   workflow_dispatch:
